@@ -71,6 +71,14 @@ dsh plugin --profile web add github:LumiDesk/dsh-wallet-pill
 
 装好后需要重启 Harness 进程（Host 侧改动不是刷新页面就能生效），再刷新页面。
 
+已经装过旧版时，更新到指定版本后同样需要重启 Harness：
+
+```bash
+dsh plugin --profile desktop add dsh-wallet-pill@1.1.0
+```
+
+1.1.0 起要求 DeepSeek Harness 0.4 系（`^0.4.0-rc.1`）。
+
 卸载：
 
 ```bash
@@ -137,10 +145,19 @@ cordis.patch.yml         Bundle patch（插入一行 Host 插件）
 
 - 只读余额与价目：**不记账、不统计逐轮消耗、不写任何文件、没有配置项**。
 - 钱包来源跟随**默认模型**的 provider；某个会话里临时切换 provider 时，胶囊仍显示默认钱包。
-- 账号钱包依赖 DSH 的 `deepseekAccount` 服务（`dsh-base` 自带）；更老的 DSH 上没有它时自动退回 API Key 路径。
+- 账号钱包依赖 DSH 的 `deepseekAccount` 服务（`dsh-base` 自带）；组合里没有该服务时自动退回 API Key 路径。
 - 价目表是静态数据，官方调价必须改代码发版；面板显示版本号，方便判断读到的是哪一版。
 - 无遥测，不向任何第三方发起请求；唯一的出站请求是读取你自己的余额。
 - 需要 DeepSeek Harness 0.4 系：Host 路由使用 WebServer 的 `auth: 'required'` 准入，并在 handler 内校验 owner Peer；DSH 0.2.2-rc.2 起已移除旧的 `connection.requestRejection`。
+
+## 更新记录
+
+### 1.1.0
+
+- 适配 DeepSeek Harness 0.4：Host 路由改为 WebServer `auth: 'required'` 准入并在 handler 内校验 owner Peer，修复 0.4 下胶囊不显示的问题。
+- 客户端类型与 React 19 对齐；`engines.dsh` 改为 `^0.4.0-rc.1`，Node 要求为 `>=24`。
+
+完整版本记录见 [GitHub Releases](https://github.com/LumiDesk/dsh-wallet-pill/releases)。
 
 ## 许可
 

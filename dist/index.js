@@ -63,18 +63,19 @@ export function buildState(balance, nowMs) {
 /**
  * Handle one request under this plugin's prefix.
  *
- * Order matters: trust fence first (a rejected request learns nothing about the
- * route), then method, then endpoint. Every response is JSON except the bare
- * status codes the fence and the method guard produce.
+ * Order matters: owner admission first (a refused request learns nothing about
+ * the route), then method, then endpoint. WebServer has already applied the
+ * route's `auth: 'required'` policy before calling this handler; the owner
+ * check here is the second, plugin-owned fence for a raw handler.
  *
  * @param req - the incoming request.
  * @param res - the response to write.
- * @param deps - wallet reader, trust fence and clocks.
+ * @param deps - wallet reader and clocks.
+ * @param peer - the admitted Peer WebServer passes to the handler.
  */
-export async function handleRequest(req, res, deps) {
-    const rejection = deps.rejection(req);
-    if (rejection !== undefined) {
-        res.statusCode = rejection;
+export async function handleRequest(req, res, deps, peer) {
+    if (peer?.principal.kind !== 'owner') {
+        res.statusCode = 403;
         res.end();
         return;
     }
@@ -156,9 +157,9 @@ function providerOf(ctx) {
  *
  * A profile bundle can be mounted into a running process, so the Web server is
  * reached through a deferred injection rather than a property read at apply
- * time. Both services are injected together: the route needs the server, the
- * handler needs the trust check, and `webServer` alone can activate while
- * `connection` is still booting.
+ * time. The route itself carries `auth: 'required'`, which WebServer resolves
+ * through the composition's authentication provider; read-balance and
+ * account-provider services stay optional and are resolved lazily.
  *
  * The wallet sources are resolved lazily inside the handler (`ctx.get`), so a
  * composition without the account service still registers the route.
@@ -172,15 +173,13 @@ export function apply(ctx) {
         account: createAccountReader({ service: () => accountServiceOf(ctx) }),
         provider: () => providerOf(ctx),
     });
-    ctx.inject(['webServer', 'connection'], (webCtx) => {
+    ctx.inject(['webServer'], (webCtx) => {
         let webServer;
-        let connection;
         try {
             // The injected context resolves services as properties; the local
             // interface keeps that contract without the upstream service types.
             const deps = webCtx;
             webServer = deps.webServer;
-            connection = deps.connection;
         }
         catch {
             return;
@@ -188,10 +187,8 @@ export function apply(ctx) {
         const dispose = webServer.register({
             kind: 'prefix',
             path: ROUTE_PATH,
-            handler: (req, res) => handleRequest(req, res, {
-                wallet,
-                rejection: (request) => connection.requestRejection(request),
-            }),
+            auth: 'required',
+            handler: (req, res, peer) => handleRequest(req, res, { wallet }, peer),
         });
         webCtx.effect(() => dispose, 'wallet-pill: http route');
     });

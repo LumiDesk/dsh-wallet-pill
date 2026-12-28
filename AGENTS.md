@@ -9,7 +9,7 @@
 
 ```
 src/
-├── host/          # 宿主半边：HTTP 路由、信任栅栏、余额取数、峰谷与价目表
+├── host/          # 宿主半边：HTTP 路由、路由准入、余额取数、峰谷与价目表
 ├── client/        # 浏览器半边：槽位注册、胶囊、面板、样式
 scripts/           # build-client.mjs（esbuild 打包）、release.mjs（发版）
 test/              # node --test 测试与 TS 项目
@@ -78,7 +78,7 @@ Client 产物必须保持 `window.__ModuleLoader__.load({id, factory(require){�
 - Never 声明 `@deepseek-ai/dsh-*` 的 `peerDependencies`（会被 DSH 安装闸门判为不兼容；类型包放 devDependencies 并写死版本）
 - Never 写盘或建配置目录：本插件零落盘、零配置项
 - Never 用静态 `export const inject` 取服务（Cordis 会把它当服务名导致静默不激活）；用 `ctx.inject([...])`
-- Never 注册 Host 路由时跳过 `connection.requestRejection(req)`
+- Never 注册 Host 路由时跳过 WebServer 准入：路由显式声明 `auth: 'required'`，handler 再校验 owner Peer（DSH 0.4 已移除 `connection.requestRejection`）
 - Never 声明 `prepare` / `install` / `postinstall` 等安装期生命周期脚本：pnpm 12 会拒绝对 git 依赖执行构建脚本，商店生成的 GitHub 安装命令会直接失败；git hooks 用 `pnpm hooks:install` 手动装
 - Never 未经用户明确同意把插件安装进任何 DSH profile
 

@@ -59,9 +59,9 @@ function WalletGlyph() {
 /** Poll the Host while the page is visible; expose a manual refresh. */
 function useWalletState(locale: () => string): WalletView & { refresh: () => void } {
   const [view, setView] = useState<WalletView>({ loading: true })
-  const latest = useRef<StatePayload>()
+  const latest = useRef<StatePayload | undefined>(undefined)
   const alive = useRef(true)
-  const inflight = useRef<AbortController>()
+  const inflight = useRef<AbortController | undefined>(undefined)
 
   const load = useCallback(
     (refresh: boolean) => {
@@ -112,11 +112,11 @@ function useWalletState(locale: () => string): WalletView & { refresh: () => voi
 /** Place the portal above the pill, kept inside the viewport. */
 function useAnchoredPosition(
   open: boolean,
-  anchor: RefObject<HTMLElement>,
-  panel: RefObject<HTMLElement>,
+  anchor: RefObject<HTMLElement | null>,
+  panel: RefObject<HTMLElement | null>,
   resyncKey: unknown,
 ): Point | undefined {
-  const [position, setPosition] = useState<Point>()
+  const [position, setPosition] = useState<Point | undefined>(undefined)
 
   useLayoutEffect(() => {
     if (!open) {
@@ -159,8 +159,8 @@ function useAnchoredPosition(
 /** Close on Escape or a pointer press outside the pill and panel. */
 function useDismiss(
   open: boolean,
-  pill: RefObject<HTMLElement>,
-  panel: RefObject<HTMLElement>,
+  pill: RefObject<HTMLElement | null>,
+  panel: RefObject<HTMLElement | null>,
   close: () => void,
 ): void {
   useEffect(() => {

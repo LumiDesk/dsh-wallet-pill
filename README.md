@@ -3,9 +3,9 @@
 [![npm version](https://img.shields.io/npm/v/dsh-wallet-pill.svg)](https://www.npmjs.com/package/dsh-wallet-pill)
 [![npm downloads](https://img.shields.io/npm/dm/dsh-wallet-pill.svg)](https://www.npmjs.com/package/dsh-wallet-pill)
 [![license](https://img.shields.io/npm/l/dsh-wallet-pill.svg)](LICENSE)
-[![node](https://img.shields.io/badge/node-%3E%3D22-5FA04E?logo=node.js&logoColor=white)](https://nodejs.org)
+[![node](https://img.shields.io/badge/node-%3E%3D24-5FA04E?logo=node.js&logoColor=white)](https://nodejs.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
-[![DSH](https://img.shields.io/badge/DSH-%3E%3D0.2.1--rc.3-4D6BFE)](https://github.com/deepseek-ai/deepseek-harness)
+[![DSH](https://img.shields.io/badge/DSH-%5E0.4.0--rc.1-4D6BFE)](https://github.com/deepseek-ai/deepseek-harness)
 [![stars](https://img.shields.io/github/stars/LumiDesk/dsh-wallet-pill.svg)](https://github.com/LumiDesk/dsh-wallet-pill/stargazers)
 
 DeepSeek Harness 的余额胶囊：在输入框下方显示账户余额，点开查看峰谷价目与切换倒计时。零配置、不落盘。
@@ -52,7 +52,7 @@ DeepSeek Harness 的余额胶囊：在输入框下方显示账户余额，点开
 
 ## 安装
 
-已发布到 npm：[`dsh-wallet-pill`](https://www.npmjs.com/package/dsh-wallet-pill)，当前版本 `1.0.1`。
+已发布到 npm：[`dsh-wallet-pill`](https://www.npmjs.com/package/dsh-wallet-pill)。
 
 ```bash
 # 桌面端
@@ -61,7 +61,7 @@ dsh plugin --profile desktop add dsh-wallet-pill
 dsh plugin --profile web add dsh-wallet-pill
 ```
 
-需要固定版本时写成 `dsh-wallet-pill@1.0.1`。
+需要固定版本时写成 `dsh-wallet-pill@<version>`。
 
 也可以直接从 GitHub 源安装（商店生成的命令）：
 
@@ -90,7 +90,7 @@ pnpm format         # prettier --write
 pnpm release patch  # 发版：校验 → 升版本 → 打 tag → npm publish
 ```
 
-Node 22+（本机 24），pnpm 12。客户端产物是 `dist/client.js`，包在 Harness 的 `window.__ModuleLoader__.load(...)` 工厂里；`react` 与 `react-dom` 从页面模块表取，不打包。
+Node 24+，pnpm 12。客户端产物是 `dist/client.js`，包在 Harness 的 `window.__ModuleLoader__.load(...)` 工厂里；`react` 与 `react-dom` 从页面模块表取，不打包。
 
 仓库不声明 `prepare` 等安装期脚本：pnpm 12 默认拒绝执行 git 依赖的构建脚本，保留它会让商店生成的 `github:` 安装命令报 `ERR_PNPM_GIT_DEP_PREPARE_NOT_ALLOWED`；git hooks 用 `pnpm hooks:install` 手动装。
 
@@ -101,17 +101,17 @@ Node 22+（本机 24），pnpm 12。客户端产物是 `dist/client.js`，包在
 | 层     | 选择                                                                                                                         |
 | ------ | ---------------------------------------------------------------------------------------------------------------------------- |
 | 语言   | TypeScript（`strict`、`noUncheckedIndexedAccess`），全仓无 `any`                                                             |
-| Host   | Node 22+ ESM，`tsc` 编译到 `dist/index.js`，运行时零依赖                                                                     |
-| Client | React 18（宿主页面模块表提供，不打包）+ esbuild 打成 `__ModuleLoader__` 工厂                                                 |
+| Host   | Node 24+ ESM，`tsc` 编译到 `dist/index.js`，运行时零依赖                                                                     |
+| Client | React 19（宿主页面模块表提供，不打包）+ esbuild 打成 `__ModuleLoader__` 工厂                                                 |
 | 样式   | 只用宿主 `--dsw-*` 主题 token，无 CSS 框架；浮层复用官方 menu surface（`--dsw-specific-menu` + `--dsw-elevation-prominent`） |
-| 测试   | `node --test` 直接跑 `.ts`（Node 24 类型剥离），80 条用例，零测试框架                                                        |
+| 测试   | `node --test` 直接跑 `.ts`（Node 24 类型剥离），零测试框架                                                                   |
 | 规范   | ESLint + Prettier + Commitlint（Conventional Commits）+ Husky + lint-staged                                                  |
-| 兼容   | DeepSeek Harness ≥ `0.2.1-rc.3`；**不声明** `@deepseek-ai/dsh-*` 的 peer 依赖（否则会被安装闸门拒绝）                        |
+| 兼容   | DeepSeek Harness 0.4 系（`^0.4.0-rc.1`）；**不声明** `@deepseek-ai/dsh-*` 的 peer 依赖（否则会被安装闸门拒绝）               |
 
 ## 目录
 
 ```
-src/host/index.ts        Host 入口：HTTP 路由、信任栅栏、状态装配
+src/host/index.ts        Host 入口：HTTP 路由、路由准入、状态装配
 src/host/wallet.ts       两条钱包路线的选择、回退与缓存
 src/host/account.ts      账号钱包取数与归一化
 src/host/balance.ts      API Key 余额取数与错误映射
@@ -140,6 +140,7 @@ cordis.patch.yml         Bundle patch（插入一行 Host 插件）
 - 账号钱包依赖 DSH 的 `deepseekAccount` 服务（`dsh-base` 自带）；更老的 DSH 上没有它时自动退回 API Key 路径。
 - 价目表是静态数据，官方调价必须改代码发版；面板显示版本号，方便判断读到的是哪一版。
 - 无遥测，不向任何第三方发起请求；唯一的出站请求是读取你自己的余额。
+- 需要 DeepSeek Harness 0.4 系：Host 路由使用 WebServer 的 `auth: 'required'` 准入，并在 handler 内校验 owner Peer；DSH 0.2.2-rc.2 起已移除旧的 `connection.requestRejection`。
 
 ## 许可
 
